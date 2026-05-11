@@ -1,54 +1,45 @@
 <ion-header>
-  <ion-toolbar color="dark">
-    <ion-title>Gestión de Tareas</ion-title>
-  </ion-toolbar>
-
-  <ion-toolbar color="dark">
-    <ion-segment [(ngModel)]="segmentModel">
-      <ion-segment-button value="mis-tareas">
-        <ion-label>Mis Tareas</ion-label>
-      </ion-segment-button>
-      <ion-segment-button value="estadisticas">
-        <ion-label>Estadísticas</ion-label>
-      </ion-segment-button>
-    </ion-segment>
+  <ion-toolbar>
+    <ion-title>Mis Tareas</ion-title>
   </ion-toolbar>
 </ion-header>
 
-<ion-content class="ion-padding">
+<ion-content>
+  <!-- Barra de búsqueda -->
+  <ion-searchbar placeholder="Buscar tarea..." (ionInput)="filterTasks($event)"></ion-searchbar>
 
-  <div *ngIf="segmentModel === 'mis-tareas'">
-    <ion-list lines="inset">
-      <ion-item>
-        <ion-checkbox slot="start"></ion-checkbox>
-        <ion-label>
-          <h2>Finalizar práctica de Ionic</h2>
-          <p>Prioridad: Alta</p>
-        </ion-label>
-      </ion-item>
-      <ion-item>
-        <ion-checkbox slot="start"></ion-checkbox>
-        <ion-label>
-          <h2>Estudiar para el examen de DAM</h2>
-          <p>Prioridad: Media</p>
-        </ion-label>
-      </ion-item>
-    </ion-list>
+  <!-- Segmento de filtros -->
+  <ion-segment [(ngModel)]="selectedFilter" (ionChange)="applyFilter()">
+    <ion-segment-button value="all"><ion-label>Todas</ion-label></ion-segment-button>
+    <ion-segment-button value="pending"><ion-label>Pendientes</ion-label></ion-segment-button>
+    <ion-segment-button value="done"><ion-label>Hechas</ion-label></ion-segment-button>
+  </ion-segment>
+
+  <!-- Lista de tareas -->
+  <ion-list>
+    <ion-item *ngFor="let task of filteredTasks" button (click)="goToDetail(task.id)">
+      <ion-checkbox slot="start" [(ngModel)]="task.completed" (ngModelChange)="onToggle(task)"></ion-checkbox>
+      <ion-label [class.completed]="task.completed">
+        <h2>{{ task.title }}</h2>
+        <p>{{ task.description }}</p>
+      </ion-label>
+      <ion-badge slot="end" [color]="task.priority === 'alta' ? 'danger' : task.priority === 'media' ? 'warning' : 'success'">
+        {{ task.priority }}
+      </ion-badge>
+    </ion-item>
+  </ion-list>
+
+  <!-- Estado vacío -->
+  <div *ngIf="filteredTasks.length === 0" class="empty-state ion-text-center ion-padding">
+    <ion-icon name="clipboard-outline" size="large" color="medium"></ion-icon>
+    <h3>No hay tareas</h3>
+    <p>Crea tu primera tarea con el botón +</p>
   </div>
 
-  <div *ngIf="segmentModel === 'estadisticas'">
-    <ion-card>
-      <ion-card-header>
-        <ion-card-title>Rendimiento Semanal</ion-card-title>
-      </ion-card-header>
-      <ion-card-content>
-        <p>Has completado 8 de 10 tareas esta semana.</p>
-        <ion-progress-bar color="success" value="0.8" class="ion-margin-top"></ion-progress-bar>
-        <div class="ion-text-center ion-padding-top">
-          <h2 style="font-size: 2em; color: var(--ion-color-success);">80%</h2>
-        </div>
-      </ion-card-content>
-    </ion-card>
-  </div>
-
+  <!-- FAB para añadir -->
+  <ion-fab vertical="bottom" horizontal="end" slot="fixed">
+    <ion-fab-button (click)="openAddModal()">
+      <ion-icon name="add"></ion-icon>
+    </ion-fab-button>
+  </ion-fab>
 </ion-content>
