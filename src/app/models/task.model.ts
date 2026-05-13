@@ -1,9 +1,11 @@
+export type Priority = 'alta' | 'media' | 'baja';
+
 export interface Task {
   id: number;
   title: string;
-  description?: string;
-  priority: 'alta' | 'media' | 'baja';
+  description: string;
   completed: boolean;
+  priority: Priority;
+  dueDate: string | null;
   createdAt: Date;
-  category?: string;
 }

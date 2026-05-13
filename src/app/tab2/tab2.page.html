@@ -1,45 +1,83 @@
 <ion-header>
+  <ion-toolbar color="primary">
+    <ion-title>📋 Mis Tareas</ion-title>
+  </ion-toolbar>
   <ion-toolbar>
-    <ion-title>Mis Tareas</ion-title>
+    <ion-searchbar
+      [(ngModel)]="searchTerm"
+      (ionInput)="onSearchChange($event)"
+      placeholder="Buscar tareas..."
+      [debounce]="200"
+      animated>
+    </ion-searchbar>
+  </ion-toolbar>
+  <ion-toolbar>
+    <ion-segment [value]="selectedPriority" (ionChange)="onSegmentChange($event)">
+      <ion-segment-button value="all"><ion-label>Todas</ion-label></ion-segment-button>
+      <ion-segment-button value="alta"><ion-label>🔴 Alta</ion-label></ion-segment-button>
+      <ion-segment-button value="media"><ion-label>🟡 Media</ion-label></ion-segment-button>
+      <ion-segment-button value="baja"><ion-label>🟢 Baja</ion-label></ion-segment-button>
+    </ion-segment>
   </ion-toolbar>
 </ion-header>
 
 <ion-content>
-  <!-- Barra de búsqueda -->
-  <ion-searchbar placeholder="Buscar tarea..." (ionInput)="filterTasks($event)"></ion-searchbar>
+  <ion-refresher slot="fixed" (ionRefresh)="doRefresh($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
 
-  <!-- Segmento de filtros -->
-  <ion-segment [(ngModel)]="selectedFilter" (ionChange)="applyFilter()">
-    <ion-segment-button value="all"><ion-label>Todas</ion-label></ion-segment-button>
-    <ion-segment-button value="pending"><ion-label>Pendientes</ion-label></ion-segment-button>
-    <ion-segment-button value="done"><ion-label>Hechas</ion-label></ion-segment-button>
-  </ion-segment>
-
-  <!-- Lista de tareas -->
-  <ion-list>
-    <ion-item *ngFor="let task of filteredTasks" button (click)="goToDetail(task.id)">
-      <ion-checkbox slot="start" [(ngModel)]="task.completed" (ngModelChange)="onToggle(task)"></ion-checkbox>
-      <ion-label [class.completed]="task.completed">
-        <h2>{{ task.title }}</h2>
-        <p>{{ task.description }}</p>
-      </ion-label>
-      <ion-badge slot="end" [color]="task.priority === 'alta' ? 'danger' : task.priority === 'media' ? 'warning' : 'success'">
-        {{ task.priority }}
-      </ion-badge>
-    </ion-item>
-  </ion-list>
-
-  <!-- Estado vacío -->
-  <div *ngIf="filteredTasks.length === 0" class="empty-state ion-text-center ion-padding">
-    <ion-icon name="clipboard-outline" size="large" color="medium"></ion-icon>
-    <h3>No hay tareas</h3>
-    <p>Crea tu primera tarea con el botón +</p>
+  <div class="clear-bar ion-padding-horizontal" *ngIf="hasActiveFilters">
+    <small>{{ filteredTasks.length }} resultado(s)</small>
+    <ion-button fill="clear" size="small" color="medium" (click)="clearFilters()">
+      <ion-icon name="close-circle" slot="start"></ion-icon>
+      Limpiar filtros
+    </ion-button>
   </div>
 
-  <!-- FAB para añadir -->
-  <ion-fab vertical="bottom" horizontal="end" slot="fixed">
-    <ion-fab-button (click)="openAddModal()">
-      <ion-icon name="add"></ion-icon>
-    </ion-fab-button>
-  </ion-fab>
+  <ion-list *ngIf="filteredTasks.length > 0">
+    <ion-item-sliding *ngFor="let task of filteredTasks; trackBy: trackById">
+      <ion-item>
+        <ion-checkbox
+          slot="start"
+          [checked]="task.completed"
+          (ionChange)="toggleComplete(task)">
+        </ion-checkbox>
+        <ion-label>
+          <h2 [class.completed-text]="task.completed">{{ task.title }}</h2>
+          <p *ngIf="task.description">{{ task.description }}</p>
+          <p *ngIf="task.dueDate" class="due-date">
+            <ion-icon name="calendar-outline"></ion-icon> {{ task.dueDate }}
+          </p>
+        </ion-label>
+        <ion-badge slot="end" [color]="getPriorityColor(task.priority)">
+          {{ task.priority }}
+        </ion-badge>
+      </ion-item>
+      <ion-item-options side="end">
+        <ion-item-option color="primary" (click)="openEditModal(task)">
+          <ion-icon name="pencil" slot="icon-only"></ion-icon>
+        </ion-item-option>
+        <ion-item-option color="danger" (click)="confirmDelete(task)">
+          <ion-icon name="trash" slot="icon-only"></ion-icon>
+        </ion-item-option>
+      </ion-item-options>
+    </ion-item-sliding>
+  </ion-list>
+
+  <div class="empty-state" *ngIf="filteredTasks.length === 0">
+    <ion-icon [name]="hasActiveFilters ? 'search-outline' : 'clipboard-outline'"></ion-icon>
+    <p>{{ hasActiveFilters ? 'Sin resultados para tu búsqueda' : 'No hay tareas pendientes' }}</p>
+    <ion-button *ngIf="!hasActiveFilters" (click)="openAddModal()">
+      <ion-icon name="add" slot="start"></ion-icon>Añadir tarea
+    </ion-button>
+    <ion-button *ngIf="hasActiveFilters" fill="outline" (click)="clearFilters()">
+      Limpiar filtros
+    </ion-button>
+  </div>
 </ion-content>
+
+<ion-fab vertical="bottom" horizontal="end" slot="fixed">
+  <ion-fab-button color="primary" (click)="openAddModal()">
+    <ion-icon name="add"></ion-icon>
+  </ion-fab-button>
+</ion-fab>

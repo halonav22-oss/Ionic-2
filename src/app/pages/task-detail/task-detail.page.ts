@@ -1,10 +1,8 @@
 import { Component, OnInit } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
+import { IonicModule, NavController, AlertController } from '@ionic/angular';
 import { CommonModule } from '@angular/common';
-import { ActivatedRoute, Router } from '@angular/router';
-import { IonicModule, AlertController } from '@ionic/angular';
-import { TaskService, Task } from '../../services/task.service';
-import { addIcons } from 'ionicons';
-import { trash, refresh, checkmark, createOutline } from 'ionicons/icons';
+import { TaskService } from '../../services/task.service';
 
 @Component({
   selector: 'app-task-detail',
@@ -13,54 +11,38 @@ import { trash, refresh, checkmark, createOutline } from 'ionicons/icons';
   imports: [IonicModule, CommonModule]
 })
 export class TaskDetailPage implements OnInit {
-  task: Task | undefined;
+  task: any;
 
   constructor(
     private route: ActivatedRoute,
     private taskService: TaskService,
-    private router: Router,
+    private navCtrl: NavController,
     private alertCtrl: AlertController
-  ) {
-    // Registramos los iconos necesarios
-    addIcons({ trash, refresh, checkmark, createOutline });
-  }
+  ) {}
 
   ngOnInit() {
-    // Obtenemos el ID de la URL y cargamos la tarea
-    const id = parseInt(this.route.snapshot.paramMap.get('id') || '0');
+    const id = Number(this.route.snapshot.paramMap.get('id'));
     this.task = this.taskService.getTaskById(id);
+    if (!this.task) this.navCtrl.back();
   }
 
+  // Añadida para corregir error TS2339
   toggleComplete() {
-    if (this.task) {
-      this.taskService.toggleComplete(this.task.id);
-      // Refrescamos la referencia para que Angular detecte el cambio
-      this.task = this.taskService.getTaskById(this.task.id);
-    }
+    this.task.completed = !this.task.completed;
+    this.taskService.updateTask(this.task);
   }
 
-  // RETO BONUS: Editar título con AlertController
   async editTitle() {
-    if (!this.task) return;
-
     const alert = await this.alertCtrl.create({
       header: 'Editar Título',
-      inputs: [
-        {
-          name: 'title',
-          type: 'text',
-          value: this.task.title,
-          placeholder: 'Título de la tarea'
-        }
-      ],
+      inputs: [{ name: 'title', value: this.task.title, type: 'text' }],
       buttons: [
-        { text: 'Cancelar', role: 'cancel' },
+        { text: 'Cancelar' },
         {
           text: 'Guardar',
           handler: (data) => {
-            if (this.task && data.title) {
-              this.task.title = data.title;
-            }
+            this.task.title = data.title;
+            this.taskService.updateTask(this.task);
           }
         }
       ]
@@ -68,24 +50,8 @@ export class TaskDetailPage implements OnInit {
     await alert.present();
   }
 
-  async deleteTask() {
-    const alert = await this.alertCtrl.create({
-      header: 'Eliminar tarea',
-      message: '¿Estás seguro? Esta acción no se puede deshacer.',
-      buttons: [
-        { text: 'Cancelar', role: 'cancel' },
-        { 
-          text: 'Eliminar', 
-          role: 'destructive', 
-          handler: () => {
-            if (this.task) {
-              this.taskService.deleteTask(this.task.id);
-              this.router.navigate(['/tabs/tab2']); // Volvemos a la lista
-            }
-          }
-        }
-      ]
-    });
-    await alert.present();
+  deleteTask() {
+    this.taskService.deleteTask(this.task.id);
+    this.navCtrl.back();
   }
 }

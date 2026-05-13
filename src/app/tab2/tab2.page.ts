@@ -1,68 +1,104 @@
 import { Component } from '@angular/core';
+import { IonicModule, ModalController, NavController, AlertController } from '@ionic/angular';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { IonicModule, ModalController, ToastController } from '@ionic/angular';
-import { Router } from '@angular/router';
-
-// Servicios y Modelos
-import { TaskService, Task } from '../services/task.service';
+import { TaskService } from '../services/task.service';
 import { AddTaskModalComponent } from '../components/add-task-modal/add-task-modal.component';
 
-// Iconos
-import { addIcons } from 'ionicons';
-import { add, clipboardOutline } from 'ionicons/icons';
-
-@Component({ 
-  selector: 'app-tab2', 
+@Component({
+  selector: 'app-tab2',
   templateUrl: 'tab2.page.html',
   standalone: true,
-  imports: [CommonModule, IonicModule, FormsModule]
+  imports: [IonicModule, CommonModule, FormsModule]
 })
 export class Tab2Page {
-  tasks: Task[] = [];
-  filteredTasks: Task[] = [];
-  selectedFilter: string = 'all';
-  searchQuery: string = '';
+  searchTerm: string = '';
+  selectedPriority: string = 'all';
+  filteredTasks: any[] = [];
 
   constructor(
-    private taskService: TaskService, 
-    private router: Router,
+    public taskService: TaskService,
     private modalCtrl: ModalController,
-    private toastCtrl: ToastController
-  ) {
-    addIcons({ add, clipboardOutline });
-  }
+    private navCtrl: NavController,
+    private alertCtrl: AlertController
+  ) {}
 
   ionViewWillEnter() {
-    this.tasks = this.taskService.getTasks();
-    this.applyFilter(); // Usamos el nombre que tienes en el HTML
-  }
-
-  // Este es el método que llama tu HTML en (ionChange)="applyFilter()"
-  applyFilter() {
-    this.filteredTasks = this.tasks.filter(t => {
-      const matchesSearch = t.title.toLowerCase().includes(this.searchQuery.toLowerCase());
-      let matchesSegment = true;
-      
-      if (this.selectedFilter === 'pending') matchesSegment = !t.completed;
-      else if (this.selectedFilter === 'done') matchesSegment = t.completed;
-      
-      return matchesSearch && matchesSegment;
-    });
-  }
-
-  filterTasks(event: any) {
-    this.searchQuery = event.target.value || '';
     this.applyFilter();
   }
 
-  onToggle(task: Task) { 
-    this.taskService.toggleComplete(task.id);
-    this.applyFilter(); 
+  // Getter para el HTML
+  get hasActiveFilters(): boolean {
+    return this.searchTerm !== '' || this.selectedPriority !== 'all';
   }
 
-  goToDetail(id: number) { 
-    this.router.navigate(['/pages/task-detail', id]); 
+  applyFilter() {
+    let tasks = this.taskService.getTasks();
+    
+    if (this.selectedPriority !== 'all') {
+      tasks = tasks.filter(t => t.priority === this.selectedPriority);
+    }
+    
+    if (this.searchTerm) {
+      tasks = tasks.filter(t => 
+        t.title.toLowerCase().includes(this.searchTerm.toLowerCase())
+      );
+    }
+    this.filteredTasks = tasks;
+  }
+
+  // Funciones que pedía tu terminal:
+  onSearchChange(event: any) {
+    this.searchTerm = event.detail.value;
+    this.applyFilter();
+  }
+
+  onSegmentChange(event: any) {
+    this.selectedPriority = event.detail.value;
+    this.applyFilter();
+  }
+
+  clearFilters() {
+    this.searchTerm = '';
+    this.selectedPriority = 'all';
+    this.applyFilter();
+  }
+
+  getPriorityColor(priority: string) {
+    switch(priority) {
+      case 'alta': return 'danger';
+      case 'media': return 'warning';
+      default: return 'success';
+    }
+  }
+
+  async confirmDelete(task: any) {
+    const alert = await this.alertCtrl.create({
+      header: '¿Eliminar tarea?',
+      message: `¿Estás seguro de que quieres borrar "${task.title}"?`,
+      buttons: [
+        { text: 'Cancelar', role: 'cancel' },
+        { 
+          text: 'Eliminar', 
+          handler: () => {
+            this.taskService.deleteTask(task.id);
+            this.applyFilter();
+          } 
+        }
+      ]
+    });
+    await alert.present();
+  }
+
+  doRefresh(event: any) {
+    this.applyFilter();
+    event.target.complete();
+  }
+
+  toggleComplete(task: any) {
+    task.completed = !task.completed;
+    this.taskService.updateTask(task);
+    setTimeout(() => this.applyFilter(), 300);
   }
 
   async openAddModal() {
@@ -70,19 +106,43 @@ export class Tab2Page {
       component: AddTaskModalComponent
     });
     await modal.present();
-
     const { data } = await modal.onWillDismiss();
     if (data) {
-      this.taskService.addTask({ ...data, completed: false });
-      this.tasks = this.taskService.getTasks();
+      this.taskService.addTask(data);
       this.applyFilter();
+    }
+  }
 
-      const toast = await this.toastCtrl.create({
-        message: '✅ Tarea creada correctamente',
-        duration: 2000,
-        color: 'success'
-      });
-      await toast.present();
+  trackById(index: number, item: any) {
+    return item.id;
+  }
+
+  goToDetail(id: number) {
+    this.navCtrl.navigateForward(`/task-detail/${id}`);
+  }
+  async openEditModal(task: any) {
+    const modal = await this.modalCtrl.create({
+      component: AddTaskModalComponent,
+      componentProps: {
+        // Estos nombres deben coincidir con las variables del Modal
+        title: task.title,
+        description: task.description,
+        priority: task.priority,
+        category: task.category,
+        dueDate: task.dueDate,
+        isEdit: true
+      }
+    });
+  
+    await modal.present();
+  
+    const { data } = await modal.onWillDismiss();
+    
+    if (data) {
+      // IMPORTANTE: Mantenemos el ID original de la tarea
+      const taskToUpdate = { ...task, ...data };
+      this.taskService.updateTask(taskToUpdate);
+      this.applyFilter(); // Refresca la lista visualmente
     }
   }
 }

@@ -1,10 +1,19 @@
 .welcome-section {
-    padding: 16px 0;
-    h2 { font-size: 1.5rem; font-weight: 700; }
-    p { color: var(--ion-color-medium); }
-  }
-  .stat-col {
-    text-align: center;
-    .stat-number { font-size: 2rem; font-weight: 700; color: var(--ion-color-primary); }
-    .stat-label { font-size: 0.8rem; color: var(--ion-color-medium); }
-  }
+  margin-bottom: 16px;
+  h2 { font-size: 1.5rem; font-weight: 700; margin: 0 0 4px; }
+  p { color: var(--ion-color-medium); margin: 0; }
+}
+.stat-col { text-align: center; padding: 8px 0; }
+.stat-number {
+  font-size: 2rem; font-weight: 700; color: var(--ion-color-dark);
+  &.success { color: var(--ion-color-success); }
+  &.warning { color: var(--ion-color-warning); }
+}
+.stat-label { font-size: 0.75rem; color: var(--ion-color-medium); text-transform: uppercase; }
+.progress-section { margin-top: 16px; }
+.progress-labels { display: flex; justify-content: space-between; margin-bottom: 6px; }
+.empty-home {
+  display: flex; flex-direction: column; align-items: center;
+  margin-top: 60px; color: var(--ion-color-medium);
+  ion-icon { font-size: 64px; margin-bottom: 12px; }
+}

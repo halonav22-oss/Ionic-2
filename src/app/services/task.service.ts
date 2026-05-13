@@ -3,35 +3,95 @@ import { Task } from '../models/task.model';
 
 @Injectable({ providedIn: 'root' })
 export class TaskService {
-  addTask(arg0: { title: any; description: any; priority: any; completed: boolean; }) {
-    throw new Error('Method not implemented.');
-  }
-  private tasks: Task[] = [
-    { id: 1, title: 'Aprender Ionic', description: 'Completar el Sprint 2', priority: 'alta', completed: false, createdAt: new Date() },
-    { id: 2, title: 'Hacer ejercicio', description: '30 minutos de cardio', priority: 'media', completed: true, createdAt: new Date() },
-    { id: 3, title: 'Leer libro', description: 'Clean Code - capítulo 3', priority: 'baja', completed: false, createdAt: new Date() },
-  ];
-  private nextId = 4;
+  private tasks: Task[] = [];
+  private nextId = 1;
+  private STORAGE_KEY = 'taskmate_tasks';
+  private NEXT_ID_KEY = 'taskmate_nextId';
 
-  getTasks(): Task[] { return [...this.tasks]; }
-
-  getTaskById(id: number): Task | undefined {
-    return this.tasks.find(t => t.id === id);
+  constructor() {
+    this.loadFromStorage();
   }
 
-  // Reto Bonus T01
-  getTasksByPriority(priority: 'alta' | 'media' | 'baja'): Task[] {
-    return this.tasks.filter(t => t.priority === priority);
+  private saveToStorage(): void {
+    localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.tasks));
+    localStorage.setItem(this.NEXT_ID_KEY, String(this.nextId));
+  }
+
+  private loadFromStorage(): void {
+    const saved = localStorage.getItem(this.STORAGE_KEY);
+    const savedId = localStorage.getItem(this.NEXT_ID_KEY);
+
+    if (saved) {
+      this.tasks = JSON.parse(saved).map((t: any) => ({
+        ...t,
+        createdAt: new Date(t.createdAt)
+      }));
+    }
+
+    if (savedId) {
+      this.nextId = parseInt(savedId, 10) || this.nextId;
+    }
+  }
+
+  getTasks(): Task[] {
+    return this.tasks;
+  }
+
+  getStats() {
+    const total = this.tasks.length;
+    const completed = this.tasks.filter(t => t.completed).length;
+    return {
+      total,
+      completed,
+      pending: total - completed
+    };
+  }
+
+  getTasksByPriority(priority: string): Task[] {
+    return this.tasks.filter(t => t.priority === priority && !t.completed);
+  }
+
+  addTask(data: Omit<Task, 'id' | 'createdAt'>): Task {
+    const newTask: Task = {
+      ...data,
+      id: this.nextId++,
+      completed: false,
+      createdAt: new Date()
+    };
+    this.tasks.push(newTask);
+    this.saveToStorage();
+    return newTask;
+  }
+
+  updateTask(updatedTask: Task) {
+    const index = this.tasks.findIndex(t => t.id === updatedTask.id);
+    if (index !== -1) {
+      this.tasks[index] = { ...updatedTask };
+      this.saveToStorage();
+    }
   }
 
   toggleComplete(id: number): void {
     const task = this.tasks.find(t => t.id === id);
-    if (task) task.completed = !task.completed;
+    if (task) {
+      task.completed = !task.completed;
+      this.saveToStorage();
+    }
   }
 
-  deleteTask(id: number): void {
+  deleteTask(id: number) {
     this.tasks = this.tasks.filter(t => t.id !== id);
+    this.saveToStorage();
+  }
+
+  clearAll() {
+    this.tasks = [];
+    this.nextId = 1;
+    localStorage.removeItem(this.STORAGE_KEY);
+    localStorage.removeItem(this.NEXT_ID_KEY);
+  }
+
+  getTaskById(id: number): Task | undefined {
+    return this.tasks.find(t => t.id === id);
   }
 }
-
-export { Task };
